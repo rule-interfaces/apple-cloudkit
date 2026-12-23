@@ -36,12 +36,20 @@ struct `Apple.CloudKit+Retry Tests` {
         .retrying(limit: limit, backoff: try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(60)), clock: clock)
     }
 
+    func asleep(on clock: Clock.Test) async {
+        while true {
+            do throws(Clock.Test.Suspension.Error) { try clock.check() } catch { return }
+            await Task.yield()
+        }
+    }
+
     @Test
     func `a limited request waits for the time the error gives`() async throws {
         let clock = Clock.Test()
         let refusals = Refusals([CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 7.0])])
         let cloud = try cloud(refusals, clock: clock)
         let status = Task { try await cloud.account.status() }
+        await asleep(on: clock)
         await clock.advance(by: .seconds(6))
         #expect(await refusals.calls == 1)
         await clock.advance(by: .seconds(1))
@@ -55,7 +63,9 @@ struct `Apple.CloudKit+Retry Tests` {
         let refusals = Refusals([CKError(.serviceUnavailable), CKError(.serviceUnavailable)])
         let cloud = try cloud(refusals, clock: clock)
         let status = Task { try await cloud.account.status() }
+        await asleep(on: clock)
         await clock.advance(by: .seconds(1))
+        await asleep(on: clock)
         #expect(await refusals.calls == 2)
         await clock.advance(by: .seconds(1))
         #expect(await refusals.calls == 2)
@@ -69,7 +79,10 @@ struct `Apple.CloudKit+Retry Tests` {
         let clock = Clock.Test()
         let cloud = try cloud(refusals, clock: clock, limit: 2)
         let status = Task { await code { () async throws(Apple.CloudKit.Failure) in _ = try await cloud.account.status() } }
-        await clock.run()
+        for _ in 1...2 {
+            await asleep(on: clock)
+            await clock.run()
+        }
         #expect(await status.value == .serviceUnavailable)
         #expect(await refusals.calls == 3)
     }
@@ -90,7 +103,7 @@ struct `Apple.CloudKit+Retry Tests` {
         let refusals = Refusals([CKError(.serviceUnavailable)])
         let cloud = try cloud(refusals, clock: clock)
         let status = Task { try await cloud.account.status() }
-        await clock.advance(by: .zero)
+        await asleep(on: clock)
         status.cancel()
         guard case .failure(let error) = await status.result, case .interrupted? = error as? Apple.CloudKit.Failure
         else {

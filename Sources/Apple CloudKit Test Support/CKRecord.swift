@@ -8,7 +8,8 @@ extension CKRecord {
     var tag: Int? { self[Self.tagKey] as? Int }
 
     var fields: [FieldKey] {
-        allKeys().filter { $0 != Self.tagKey && $0 != Self.fetchedKey }
+        let encrypted = encryptedValues.allKeys()
+        return allKeys().filter { $0 != Self.tagKey && $0 != Self.fetchedKey && !encrypted.contains($0) }
     }
 
     var copied: CKRecord { (copy() as? CKRecord) ?? self }

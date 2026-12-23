@@ -1,0 +1,3 @@
+description: Call CloudKit through one interface whose calls can be replaced one by one: the account, records, zones and shares of the private, shared and public database, with a bounded retry and an in-memory cloud for tests.
+class: composition
+vendor: Apple
