@@ -1,1 +1,3 @@
-@_exported public import Apple_CloudKit
+#if canImport(CloudKit)
+    @_exported public import Apple_CloudKit
+#endif
