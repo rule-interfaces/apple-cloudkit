@@ -45,7 +45,6 @@ let package = Package(
                 .target(name: "Apple CloudKit"),
                 .target(name: "Apple CloudKit Test Support"),
                 .product(name: "Clock Concurrency", package: "clock"),
-                .product(name: "Interface", package: "interface"),
                 .product(name: "Throttle", package: "throttle"),
             ]
         ),

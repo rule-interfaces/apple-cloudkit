@@ -167,9 +167,13 @@ struct `Apple.CloudKit.Memory Tests` {
         #expect(try await cloud.private.records.find(other.recordID).title == nil)
         #expect(try await cloud.private.records.save([other, stale], isAtomic: false) == ["2": .serverRecordChanged])
         #expect(try await cloud.private.records.find(other.recordID).title == "other")
-        guard case .refused(let refusal) = try await cloud.private.records.modify(saving: [stale], deleting: [], policy: .ifServerRecordUnchanged, atomically: true)
-            .saved[stale.recordID].failure
-        else { Issue.record("not refused"); return }
+        guard
+            case .refused(let refusal) = try await cloud.private.records.modify(saving: [stale], deleting: [], policy: .ifServerRecordUnchanged, atomically: true)
+                .saved[stale.recordID].failure
+        else {
+            Issue.record("not refused")
+            return
+        }
         #expect(refusal.serverRecord?.title == "newer")
         #expect(refusal.clientRecord?.title == "older")
     }
@@ -249,7 +253,10 @@ struct `Apple.CloudKit.Memory Tests` {
             Apple.CloudKit.Share.Metadata(container: "iCloud.example", share: invitation, root: theirs.recordID, record: theirs)
         )
         #expect(await names(memory.shared) == ["9", "share"])
-        #expect(await code { () async throws(Apple.CloudKit.Failure) in _ = try await cloud.shares.accept(Apple.CloudKit.Share.Metadata(container: "", share: invitation, root: nil, record: nil)) } == .invalidArguments)
+        #expect(
+            await code { () async throws(Apple.CloudKit.Failure) in _ = try await cloud.shares.accept(Apple.CloudKit.Share.Metadata(container: "", share: invitation, root: nil, record: nil)) }
+                == .invalidArguments
+        )
     }
 }
 

@@ -16,3 +16,9 @@ extension Apple.CloudKit.Database {
         Self(records: .database(database), zones: .database(database))
     }
 }
+
+extension Apple.CloudKit.Database {
+    func retrying<Timer>(_ retry: Apple.CloudKit.Retry<Timer>) -> Self {
+        Self(records: records.retrying(retry), zones: zones.retrying(retry))
+    }
+}

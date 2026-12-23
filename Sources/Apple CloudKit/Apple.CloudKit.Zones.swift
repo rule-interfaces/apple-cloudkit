@@ -2,7 +2,7 @@ public import CloudKit
 public import Interface
 
 extension Apple.CloudKit {
-    @Interface
+    @Interface(inputConformances: ["Swift.Sendable"])
     public struct Zones: Zones.Interface, Sendable {
         public protocol Interface {
             func modify(
@@ -34,5 +34,18 @@ extension Apple.CloudKit.Zones {
 
     public func delete(_ id: CKRecordZone.ID) async throws(Apple.CloudKit.Failure) {
         try await modify(saving: [], deleting: [id]).deleted(id)
+    }
+}
+
+extension Apple.CloudKit.Zones {
+    func retrying<Timer>(_ retry: Apple.CloudKit.Retry<Timer>) -> Self {
+        let zones = self
+        return Self(
+            modify: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in
+                    try await zones.modify(saving: input.zones, deleting: input.ids)
+                }
+            }
+        )
     }
 }

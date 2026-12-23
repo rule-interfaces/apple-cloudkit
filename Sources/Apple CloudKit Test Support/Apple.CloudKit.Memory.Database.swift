@@ -2,7 +2,7 @@ public import Apple_CloudKit
 
 extension Apple.CloudKit.Memory {
     public actor Database {
-        public nonisolated let scope: CKDatabase.Scope
+        nonisolated public let scope: CKDatabase.Scope
 
         let account: Account
 

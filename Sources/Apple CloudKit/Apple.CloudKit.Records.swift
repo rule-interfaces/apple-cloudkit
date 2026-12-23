@@ -2,7 +2,7 @@ public import CloudKit
 public import Interface
 
 extension Apple.CloudKit {
-    @Interface
+    @Interface(inputConformances: ["Swift.Sendable"])
     public struct Records: Records.Interface, Sendable {
         public protocol Interface {
             func find(_ id: CKRecord.ID) async throws(Apple.CloudKit.Failure) -> CKRecord
@@ -58,5 +58,29 @@ extension Apple.CloudKit.Records {
 
     public func delete(_ id: CKRecord.ID) async throws(Apple.CloudKit.Failure) {
         try await modify(saving: [], deleting: [id], policy: .ifServerRecordUnchanged, atomically: true).deleted(id)
+    }
+}
+
+extension Apple.CloudKit.Records {
+    func retrying<Timer>(_ retry: Apple.CloudKit.Retry<Timer>) -> Self {
+        let records = self
+        return Self(
+            find: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in try await records.find(input.id) }
+            },
+            list: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in try await records.list(input.ids, keys: input.keys) }
+            },
+            modify: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in
+                    try await records.modify(
+                        saving: input.records,
+                        deleting: input.ids,
+                        policy: input.policy,
+                        atomically: input.isAtomic
+                    )
+                }
+            }
+        )
     }
 }

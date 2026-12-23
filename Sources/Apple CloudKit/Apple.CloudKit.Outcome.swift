@@ -1,5 +1,3 @@
-public import CloudKit
-
 extension Apple.CloudKit {
     public struct Outcome<ID: Hashable & Sendable, Value: Sendable>: Sendable {
         public let saved: [ID: Result<Value, Apple.CloudKit.Failure>]

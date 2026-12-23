@@ -93,7 +93,10 @@ struct `Apple.CloudKit+Retry Tests` {
         await clock.advance(by: .zero)
         status.cancel()
         guard case .failure(let error) = await status.result, case .interrupted? = error as? Apple.CloudKit.Failure
-        else { Issue.record("not interrupted"); return }
+        else {
+            Issue.record("not interrupted")
+            return
+        }
     }
 
     @Test

@@ -23,3 +23,17 @@ extension Apple.CloudKit.Account {
         )
     }
 }
+
+extension Apple.CloudKit.Account {
+    func retrying<Timer>(_ retry: Apple.CloudKit.Retry<Timer>) -> Self {
+        let account = self
+        return Self(
+            status: { _ throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in try await account.status() }
+            },
+            user: { _ throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in try await account.user() }
+            }
+        )
+    }
+}

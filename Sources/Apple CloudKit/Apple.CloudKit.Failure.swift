@@ -7,7 +7,7 @@ extension Apple.CloudKit {
         case refused(CKError)
         case unanswered
         case interrupted
-        case unimplemented(Interface.Unimplemented.Error)
+        case unimplemented(Interface::Interface.Unimplemented.Error)
         case system(any Swift.Error)
     }
 }
@@ -38,4 +38,4 @@ extension Apple.CloudKit.Failure {
     }
 }
 
-extension Apple.CloudKit.Failure: Interface.Unimplemented.Carrier {}
+extension Apple.CloudKit.Failure: Interface::Interface.Unimplemented.Carrier {}

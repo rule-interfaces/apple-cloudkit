@@ -1,5 +1,4 @@
 public import Apple_CloudKit
-public import Interface
 
 extension Apple.CloudKit.Memory {
     @Interface

@@ -32,3 +32,19 @@ extension Apple.CloudKit.Shares {
         )
     }
 }
+
+extension Apple.CloudKit.Shares {
+    func retrying<Timer>(_ retry: Apple.CloudKit.Retry<Timer>) -> Self {
+        let shares = self
+        return Self(
+            metadata: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in
+                    try await shares.metadata(input.link, withRoot: input.isRootWanted)
+                }
+            },
+            accept: { input throws(Apple.CloudKit.Failure) in
+                try await retry { () throws(Apple.CloudKit.Failure) in try await shares.accept(input.metadata) }
+            }
+        )
+    }
+}

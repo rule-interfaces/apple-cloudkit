@@ -17,11 +17,14 @@ struct `Apple.CloudKit Tests` {
     @Test
     func `one call is replaced and the others stay`() async throws {
         let memory = Apple.CloudKit.Memory()
-        var records = memory.cloud.private.records
-        records = Apple.CloudKit.Records.Structure.find.value.set(records) { _ throws(Apple.CloudKit.Failure) in
-            throw .refused(CKError(.networkUnavailable))
-        }
-        let replaced = records
+        let base = memory.cloud.private.records
+        let replaced = Apple.CloudKit.Records(
+            find: { _ throws(Apple.CloudKit.Failure) in throw .refused(CKError(.networkUnavailable)) },
+            list: { input throws(Apple.CloudKit.Failure) in try await base.list(input.ids, keys: input.keys) },
+            modify: { input throws(Apple.CloudKit.Failure) in
+                try await base.modify(saving: input.records, deleting: input.ids, policy: input.policy, atomically: input.isAtomic)
+            }
+        )
         let record = CKRecord.example("1", title: "kept")
         _ = try await replaced.save(record)
         #expect(await code { () async throws(Apple.CloudKit.Failure) in _ = try await replaced.find(record.recordID) } == .networkUnavailable)
@@ -44,8 +47,14 @@ struct `Apple.CloudKit Tests` {
     @Test
     func `an error of another kind keeps its kind`() {
         struct Odd: Swift.Error {}
-        guard case .interrupted = Apple.CloudKit.Failure(CancellationError()) else { Issue.record("not interrupted"); return }
-        guard case .system(let odd) = Apple.CloudKit.Failure(Odd()), odd is Odd else { Issue.record("not the system's"); return }
+        guard case .interrupted = Apple.CloudKit.Failure(CancellationError()) else {
+            Issue.record("not interrupted")
+            return
+        }
+        guard case .system(let odd) = Apple.CloudKit.Failure(Odd()), odd is Odd else {
+            Issue.record("not the system's")
+            return
+        }
         #expect(Apple.CloudKit.Failure(CKError(.quotaExceeded)).code == .quotaExceeded)
         #expect(Apple.CloudKit.Failure.interrupted.code == nil)
     }
