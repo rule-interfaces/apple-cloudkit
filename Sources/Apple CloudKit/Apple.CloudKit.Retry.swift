@@ -5,7 +5,7 @@
     import Throttle
 
     extension Apple.CloudKit {
-        struct Retry<Timer: Clock.Nonsending>: Sendable where Timer.Duration == Swift.Duration {
+        struct Retry<Timer: Clock.`Protocol`>: Sendable where Timer.Duration == Swift.Duration {
             let limit: Cardinal
 
             let backoff: Throttle.Backoff

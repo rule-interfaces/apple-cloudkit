@@ -35,7 +35,7 @@
     }
 
     extension Apple.CloudKit {
-        public func retrying<Timer: Clock.Nonsending>(
+        public func retrying<Timer: Clock.`Protocol`>(
             limit: Cardinal,
             backoff: Throttle.Backoff,
             clock: Timer
