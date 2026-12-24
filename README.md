@@ -11,11 +11,15 @@ Class: composition.
 - `.package(url: "https://github.com/rule-interfaces/apple-cloudkit", branch: "main")`
 - `.product(name: "Apple CloudKit", package: "apple-cloudkit")`
 - `.product(name: "Apple CloudKit Test Support", package: "apple-cloudkit")`
+- `.product(name: "Apple CloudKit Sync", package: "apple-cloudkit")`, with the trait `Sync`
+- `.product(name: "Apple CloudKit Sync Test Support", package: "apple-cloudkit")`, with the trait `Sync`
 
 ## Products
 
 - `Apple CloudKit` (library)
 - `Apple CloudKit Test Support` (library)
+- `Apple CloudKit Sync` (library, trait `Sync`): `CKSyncEngine` over a local store of [sync](https://github.com/rule-codes/sync)
+- `Apple CloudKit Sync Test Support` (library, trait `Sync`)
 
 ## Platforms
 

@@ -13,6 +13,12 @@
 
             private var tag = 0
 
+            private var losses: [(id: CKRecordZone.ID, reason: CKDatabase.DatabaseChange.Deletion.Reason, tag: Int)] = []
+
+            private var refusals: [CKRecord.ID: [CKError.Code]] = [:]
+
+            public private(set) var failures: [CKError] = []
+
             init(scope: CKDatabase.Scope, account: Account, files: Files) {
                 self.scope = scope
                 self.account = account
@@ -27,7 +33,7 @@
             zones.values.flatMap { $0.versions.values.map(\.record.copied) }.sorted { $0.recordID.recordName < $1.recordID.recordName }
         }
 
-        nonisolated var answers: Apple.CloudKit.Database {
+        nonisolated package var answers: Apple.CloudKit.Database {
             let database = self
             return Apple.CloudKit.Database(
                 records: Apple.CloudKit.Records(
@@ -42,6 +48,48 @@
         }
 
         static let limit = 200
+    }
+
+    extension Apple.CloudKit.Memory.Database {
+        public func refuse(_ id: CKRecord.ID, _ code: CKError.Code) { refusals[id, default: []].append(code) }
+
+        public func fail(_ failure: CKError) { failures.append(failure) }
+
+        public func lose(_ id: CKRecordZone.ID, _ reason: CKDatabase.DatabaseChange.Deletion.Reason) {
+            guard zones.removeValue(forKey: id) != nil else { return }
+            losses.append((id, reason, next()))
+        }
+
+        private func answer() throws(Apple.CloudKit.Failure) {
+            guard !failures.isEmpty else { return }
+            throw .refused(failures.removeFirst())
+        }
+
+        public func changes(
+            after position: Apple.CloudKit.Memory.Position,
+            in wanted: [CKRecordZone.ID]? = nil
+        ) async throws(Apple.CloudKit.Failure) -> Apple.CloudKit.Memory.Changes {
+            try await account.check()
+            try answer()
+            var position = position
+            var lost: [CKRecordZone.ID: CKDatabase.DatabaseChange.Deletion.Reason] = [:]
+            if wanted == nil {
+                for loss in losses where loss.tag > position.losses {
+                    lost[loss.id] = loss.reason
+                    position[loss.id] = 0
+                }
+                position.losses = tag
+            }
+            var (records, deleted): ([CKRecord], [CKRecord.ID: CKRecord.RecordType]) = ([], [:])
+            for id in (wanted ?? Array(zones.keys)).sorted(by: { ($0.ownerName, $0.zoneName) < ($1.ownerName, $1.zoneName) }) {
+                guard let zone = zones[id] else { continue }
+                let last = position[id]
+                for version in zone.versions.values.filter({ $0.tag > last }).sorted(by: { $0.tag < $1.tag }) { records.append(try version.fetched(files: files)) }
+                for (id, deletion) in zone.deletions where deletion.tag > last { deleted[id] = deletion.type }
+                position[id] = tag
+            }
+            return Apple.CloudKit.Memory.Changes(records: records, deleted: deleted, lost: lost, position: position)
+        }
     }
 
     extension Apple.CloudKit.Memory.Database {
@@ -90,7 +138,12 @@
                 saved[zone.zoneID] = .success(zone)
             }
             for id in change.ids {
-                deleted[id] = zones.removeValue(forKey: id) == nil ? .failure(.refused(CKError(.zoneNotFound))) : .success(())
+                guard zones[id] != nil else {
+                    deleted[id] = .failure(.refused(CKError(.zoneNotFound)))
+                    continue
+                }
+                lose(id, .deleted)
+                deleted[id] = .success(())
             }
             return Apple.CloudKit.Outcome(saved: saved, deleted: deleted)
         }
@@ -168,6 +221,10 @@
             policy: CKModifyRecordsOperation.RecordSavePolicy
         ) throws(Apple.CloudKit.Failure) -> CKRecord {
             let id = sent.recordID
+            if let code = refusals[id]?.first {
+                refusals[id]?.removeFirst()
+                throw .refused(CKError(code))
+            }
             let ids = Set(records.map(\.recordID))
             try permit(sent, among: records)
             let existing = zones[id.zoneID]?.versions[id]
@@ -201,13 +258,14 @@
         private func delete(_ id: CKRecord.ID, among ids: Set<CKRecord.ID>) throws(Apple.CloudKit.Failure) {
             guard let zone = zones[id.zoneID] else { throw .refused(CKError(.zoneNotFound)) }
             guard zone.children(of: id).isSubset(of: ids) else { throw .refused(CKError(.referenceViolation)) }
-            zones[id.zoneID]?.versions[id] = nil
+            zones[id.zoneID]?.drop(id, tag: next())
         }
 
         func modify(
             _ change: Apple.CloudKit.Records.Modify.Input
         ) async throws(Apple.CloudKit.Failure) -> Apple.CloudKit.Outcome<CKRecord.ID, CKRecord> {
             try await account.check()
+            try answer()
             guard change.records.count + change.ids.count < Self.limit else { throw .refused(CKError(.limitExceeded)) }
             let before = zones
             var saved: [CKRecord.ID: Result<CKRecord, Apple.CloudKit.Failure>] = [:]

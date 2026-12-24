@@ -1,0 +1,64 @@
+{
+  "a:list" : {
+    "encrypted done" : "integer 0",
+    "encrypted id" : "text a",
+    "encrypted image_hash" : "data 2cea274d0bedc39ec4ab6ba9e59ec889e3ed6fb56a1cf088a64d9b383378dc97",
+    "encrypted rulecodes_icloud_userModificationTime" : "integer 2000000000",
+    "encrypted rulecodes_icloud_userModificationTime_done" : "integer 2000000000",
+    "encrypted rulecodes_icloud_userModificationTime_id" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_image" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_title" : "integer 2000000000",
+    "parent" : "none",
+    "plain image" : "asset picture",
+    "type" : "list",
+    "zone" : "codes.rule.SQLite.defaultZone"
+  },
+  "b:item" : {
+    "encrypted id" : "text b",
+    "encrypted listID" : "text a",
+    "encrypted rulecodes_icloud_userModificationTime" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_id" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_listID" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_title" : "integer 1000000000",
+    "encrypted title" : "text two",
+    "parent" : "a:list",
+    "type" : "item",
+    "zone" : "codes.rule.SQLite.defaultZone"
+  },
+  "c:part" : {
+    "encrypted id" : "text c",
+    "encrypted itemID" : "text b",
+    "encrypted rulecodes_icloud_userModificationTime" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_id" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_itemID" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_title" : "integer 1000000000",
+    "encrypted title" : "text three",
+    "parent" : "b:item",
+    "type" : "part",
+    "zone" : "codes.rule.SQLite.defaultZone"
+  },
+  "e:list" : {
+    "encrypted id" : "text e",
+    "encrypted rulecodes_icloud_userModificationTime" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_done" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_id" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_image" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_title" : "integer 1000000000",
+    "encrypted title" : "text erased",
+    "parent" : "none",
+    "type" : "list",
+    "zone" : "codes.rule.SQLite.defaultZone"
+  },
+  "n:note" : {
+    "encrypted id" : "text n",
+    "encrypted listID" : "text a",
+    "encrypted rulecodes_icloud_userModificationTime" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_id" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_listID" : "integer 1000000000",
+    "encrypted rulecodes_icloud_userModificationTime_title" : "integer 1000000000",
+    "encrypted title" : "text own",
+    "parent" : "none",
+    "type" : "note",
+    "zone" : "codes.rule.SQLite.defaultZone"
+  }
+}
