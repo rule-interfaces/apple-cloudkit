@@ -22,7 +22,26 @@
             }
         }
 
-        func cloud(_ refusals: Refusals, clock: Clock.Test, limit: Cardinal = 5) throws -> Apple.CloudKit {
+        struct Sleeps: Clock.`Protocol` {
+            let clock: Clock.Test
+
+            let deadlines: AsyncStream<Clock.Test.Instant>.Continuation
+
+            var now: Clock.Test.Instant { clock.now }
+
+            nonisolated(nonsending)
+                func sleep(until deadline: Clock.Test.Instant, tolerance: Duration?) async throws
+            {
+                deadlines.yield(deadline)
+                try await clock.sleep(until: deadline, tolerance: tolerance)
+            }
+        }
+
+        func cloud(
+            _ refusals: Refusals,
+            clock: some Clock.`Protocol`<Duration>,
+            limit: Cardinal = 5
+        ) throws -> Apple.CloudKit {
             let cloud = Apple.CloudKit.Memory().cloud
             return Apple.CloudKit(
                 account: Apple.CloudKit.Account(
@@ -37,20 +56,15 @@
             .retrying(limit: limit, backoff: try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(60)), clock: clock)
         }
 
-        func asleep(on clock: Clock.Test) async {
-            while true {
-                do throws(Clock.Test.Suspension.Error) { try clock.check() } catch { return }
-                await Task.yield()
-            }
-        }
-
         @Test
         func `a limited request waits for the time the error gives`() async throws {
             let clock = Clock.Test()
+            let (deadlines, sleeps) = AsyncStream.makeStream(of: Clock.Test.Instant.self)
+            var waits = deadlines.makeAsyncIterator()
             let refusals = Refusals([CKError(.requestRateLimited, userInfo: [CKErrorRetryAfterKey: 7.0])])
-            let cloud = try cloud(refusals, clock: clock)
+            let cloud = try cloud(refusals, clock: Sleeps(clock: clock, deadlines: sleeps))
             let status = Task { try await cloud.account.status() }
-            await asleep(on: clock)
+            _ = await waits.next()
             await clock.advance(by: .seconds(6))
             #expect(await refusals.calls == 1)
             await clock.advance(by: .seconds(1))
@@ -61,12 +75,14 @@
         @Test
         func `without a time the wait doubles`() async throws {
             let clock = Clock.Test()
+            let (deadlines, sleeps) = AsyncStream.makeStream(of: Clock.Test.Instant.self)
+            var waits = deadlines.makeAsyncIterator()
             let refusals = Refusals([CKError(.serviceUnavailable), CKError(.serviceUnavailable)])
-            let cloud = try cloud(refusals, clock: clock)
+            let cloud = try cloud(refusals, clock: Sleeps(clock: clock, deadlines: sleeps))
             let status = Task { try await cloud.account.status() }
-            await asleep(on: clock)
+            _ = await waits.next()
             await clock.advance(by: .seconds(1))
-            await asleep(on: clock)
+            _ = await waits.next()
             #expect(await refusals.calls == 2)
             await clock.advance(by: .seconds(1))
             #expect(await refusals.calls == 2)
@@ -78,11 +94,13 @@
         func `the tries are bounded and the last refusal is thrown`() async throws {
             let refusals = Refusals(Array(repeating: CKError(.serviceUnavailable), count: 9))
             let clock = Clock.Test()
-            let cloud = try cloud(refusals, clock: clock, limit: 2)
+            let (deadlines, sleeps) = AsyncStream.makeStream(of: Clock.Test.Instant.self)
+            var waits = deadlines.makeAsyncIterator()
+            let cloud = try cloud(refusals, clock: Sleeps(clock: clock, deadlines: sleeps), limit: 2)
             let status = Task { await code { () async throws(Apple.CloudKit.Failure) in _ = try await cloud.account.status() } }
             for _ in 1...2 {
-                await asleep(on: clock)
-                await clock.run()
+                let deadline = await waits.next()
+                await clock.advance(to: try #require(deadline))
             }
             #expect(await status.value == .serviceUnavailable)
             #expect(await refusals.calls == 3)
@@ -101,10 +119,12 @@
         @Test
         func `a cancelled wait is interrupted`() async throws {
             let clock = Clock.Test()
+            let (deadlines, sleeps) = AsyncStream.makeStream(of: Clock.Test.Instant.self)
+            var waits = deadlines.makeAsyncIterator()
             let refusals = Refusals([CKError(.serviceUnavailable)])
-            let cloud = try cloud(refusals, clock: clock)
+            let cloud = try cloud(refusals, clock: Sleeps(clock: clock, deadlines: sleeps))
             let status = Task { try await cloud.account.status() }
-            await asleep(on: clock)
+            _ = await waits.next()
             status.cancel()
             guard case .failure(let error) = await status.result, case .interrupted? = error as? Apple.CloudKit.Failure
             else {
