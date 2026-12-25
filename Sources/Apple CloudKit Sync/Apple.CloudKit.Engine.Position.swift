@@ -51,7 +51,7 @@
             for strategy: JSONDecoder.DataDecodingStrategy in isArray ? [.deferredToData, .base64] : [.base64, .deferredToData] {
                 let decoder = JSONDecoder()
                 decoder.dataDecodingStrategy = strategy
-                do {
+                do throws(any Swift.Error) {
                     return try decoder.decode(CKSyncEngine.State.Serialization.self, from: json)
                 } catch {
                     failure = Apple.CloudKit.Failure(error)
