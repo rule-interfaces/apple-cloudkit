@@ -4,7 +4,7 @@
     import Time_Foundation_Integration
 
     extension Sync.Value {
-        init?(_ value: any __CKRecordObjCValue) {
+        init?(_ value: some __CKRecordObjCValue) {
             if let text = value as? String {
                 self = .text(text)
             } else if let date = value as? Date {
