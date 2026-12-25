@@ -109,7 +109,7 @@
         }
 
         @Test func `a write made while another send is under way reaches the cloud`() async throws {
-            let device = try await Device(isAutomatic: true)
+            let device = try await Device(exchange: .scheduled)
             try await device.run("INSERT INTO list (id, title) VALUES ('a', 'one')")
             async let first: Void = device.engine.send()
             try await device.run("INSERT INTO list (id, title) VALUES ('b', 'two')")
@@ -164,7 +164,7 @@
         }
 
         @Test func `no send starts after the engine stops`() async throws {
-            let device = try await Device(isAutomatic: true)
+            let device = try await Device(exchange: .scheduled)
             await device.engine.stop()
             try await device.run("INSERT INTO list (id, title) VALUES ('a', 'one')")
             try await device.engine.send()
@@ -428,7 +428,7 @@
         }
 
         @Test func `changes and deletions reach the cloud by themselves`() async throws {
-            let device = try await Device(isAutomatic: true)
+            let device = try await Device(exchange: .scheduled)
             try await device.run("INSERT INTO list (id, title) VALUES ('a', 'one')")
             while await device.memory.names() != ["a:list"] { await Task.yield() }
             try await device.run("DELETE FROM list")

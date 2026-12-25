@@ -9,7 +9,7 @@
             store: Sync.Store,
             rules: Sync.Rules,
             leaving: Sync.Account.Rows = .removed,
-            isAutomatic: Bool = false,
+            exchange: Apple.CloudKit.Memory.Exchange = .requested,
             edits: @escaping @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } }
         ) {
             self.init(
@@ -25,7 +25,7 @@
                         account: memory.account,
                         state: state,
                         for: engine,
-                        isAutomatic: isAutomatic
+                        exchange: exchange
                     )
                 }
             )

@@ -8,15 +8,15 @@
             private let database: Database
             private let account: Account
             private weak let engine: Apple.CloudKit.Engine?
-            private let isAutomatic: Bool
+            private let exchange: Apple.CloudKit.Memory.Exchange
             // SAFETY: the engine marks what is left from synchronous calls, which cannot wait for an actor; no await inside.
             private let state: Mutex<State>
 
-            package init(_ database: Database, account: Account, state: Data?, for engine: Apple.CloudKit.Engine, isAutomatic: Bool) throws(Apple.CloudKit.Failure) {
+            package init(_ database: Database, account: Account, state: Data?, for engine: Apple.CloudKit.Engine, exchange: Apple.CloudKit.Memory.Exchange) throws(Apple.CloudKit.Failure) {
                 self.database = database
                 self.account = account
                 self.engine = engine
-                self.isAutomatic = isAutomatic
+                self.exchange = exchange
                 var first = State()
                 do {
                     if let state { first.position = try JSONDecoder().decode(Position.self, from: state) }
@@ -60,7 +60,7 @@
             let starts = state.withLock { state in
                 state.tracked = changes
                 state.isUntracked = isUntracked
-                guard isAutomatic, isUntracked, !state.isBusy else { return false }
+                guard exchange == .scheduled, isUntracked, !state.isBusy else { return false }
                 state.isBusy = true
                 return true
             }

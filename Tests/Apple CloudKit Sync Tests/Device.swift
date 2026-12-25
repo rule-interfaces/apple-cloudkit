@@ -19,7 +19,7 @@
             _ database: SQLite.Database? = nil,
             inheriting inheritance: Sync.Database.Inheritance? = nil,
             leaving: Sync.Account.Rows = .removed,
-            isAutomatic: Bool = false,
+            exchange: Apple.CloudKit.Memory.Exchange = .requested,
             isStarted: Bool = true
         ) async throws {
             let moment = Moment()
@@ -41,7 +41,7 @@
             self.sync = sync
             self.moment = moment
             self.memory = memory
-            engine = Apple.CloudKit.Engine(memory, store: sync.store, rules: sync.rules, leaving: leaving, isAutomatic: isAutomatic, edits: { sync.edits })
+            engine = Apple.CloudKit.Engine(memory, store: sync.store, rules: sync.rules, leaving: leaving, exchange: exchange, edits: { sync.edits })
             guard isStarted else { return }
             try await engine.start()
             try await engine.sync()
