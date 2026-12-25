@@ -12,6 +12,7 @@ Class: composition.
 - `.product(name: "Apple CloudKit", package: "apple-cloudkit")`
 - `.product(name: "Apple CloudKit Test Support", package: "apple-cloudkit")`
 - `.product(name: "Apple CloudKit Sync", package: "apple-cloudkit")`, with the trait `Sync`
+- `.product(name: "Apple CloudKit Sync UIKit", package: "apple-cloudkit")`, with the trait `Sync`
 - `.product(name: "Apple CloudKit Sync Test Support", package: "apple-cloudkit")`, with the trait `Sync`
 
 ## Products
@@ -19,6 +20,7 @@ Class: composition.
 - `Apple CloudKit` (library)
 - `Apple CloudKit Test Support` (library)
 - `Apple CloudKit Sync` (library, trait `Sync`): `CKSyncEngine` over a local store of [sync](https://github.com/rule-codes/sync)
+- `Apple CloudKit Sync UIKit` (library, trait `Sync`): on iOS, sends the changes when the app leaves the front
 - `Apple CloudKit Sync Test Support` (library, trait `Sync`)
 
 ## Platforms

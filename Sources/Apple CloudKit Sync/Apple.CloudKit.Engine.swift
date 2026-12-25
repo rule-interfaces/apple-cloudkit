@@ -4,9 +4,6 @@
     import Clock_Concurrency
     public import Sync
     public import Throttle
-    #if canImport(UIKit) && os(iOS)
-        public import UIKit
-    #endif
 
     extension Apple.CloudKit {
         public actor Engine {
@@ -558,15 +555,4 @@
             if zones[home.zoneID] != nil { transports[scope]?.save(home) }
         }
     }
-
-    #if canImport(UIKit) && os(iOS)
-        extension Apple.CloudKit.Engine {
-            @MainActor public func send(onResignActive center: NotificationCenter = .default) async {
-                await send(on: UIApplication.willResignActiveNotification, of: center) {
-                    let identifier = UIApplication.shared.beginBackgroundTask()
-                    return { UIApplication.shared.endBackgroundTask(identifier) }
-                }
-            }
-        }
-    #endif
 #endif

@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "Apple CloudKit", targets: ["Apple CloudKit"]),
         .library(name: "Apple CloudKit Test Support", targets: ["Apple CloudKit Test Support"]),
         .library(name: "Apple CloudKit Sync", targets: ["Apple CloudKit Sync"]),
+        .library(name: "Apple CloudKit Sync UIKit", targets: ["Apple CloudKit Sync UIKit"]),
         .library(name: "Apple CloudKit Sync Test Support", targets: ["Apple CloudKit Sync Test Support"]),
     ],
     traits: [
@@ -68,6 +69,12 @@ let package = Package(
                 .product(name: "Sync", package: "sync", condition: .when(traits: ["Sync"])),
                 .product(name: "Throttle", package: "throttle", condition: .when(traits: ["Sync"])),
                 .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["Sync"])),
+            ]
+        ),
+        .target(
+            name: "Apple CloudKit Sync UIKit",
+            dependencies: [
+                .target(name: "Apple CloudKit Sync")
             ]
         ),
         .target(
