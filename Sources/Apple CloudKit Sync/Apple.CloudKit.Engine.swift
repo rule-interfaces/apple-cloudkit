@@ -501,6 +501,7 @@
             for share in await missing(wanted.filter { roots[$0] == nil }, in: scope) {
                 if let share = await self.share(share) { shares.append(share) }
             }
+            let removed = Set(deleted.map(\.id))
             for deletion in deleted {
                 guard deletion.type == CKRecord.SystemType.share else {
                     if deletion.id.recordName.contains(":") { changes.append(.delete(Sync.Record.ID(deletion.id))) }
@@ -508,7 +509,7 @@
                 }
                 guard let root = roots.removeValue(forKey: deletion.id) ?? Sync.Record.ID(root: deletion.id) else { continue }
                 changes.append(.leave(root))
-                if root.zone.owner == .current, !deleted.contains(where: { $0.id == root.native }), case let served?? = await served(root.native) { changes.append(.save(served)) }
+                if root.zone.owner == .current, !removed.contains(root.native), case let served?? = await served(root.native) { changes.append(.save(served)) }
             }
             await apply(Sync.Batch(changes: changes, shares: shares), from: scope)
         }
@@ -547,9 +548,9 @@
             guard !zones.isEmpty else { return }
             var losses: [Sync.Zone: Sync.Zone.Loss] = [:]
             for (zone, reason) in zones {
-                roots = roots.filter { $0.key.zoneID != zone }
                 losses[Sync.Zone(zone)] = reason == .encryptedDataReset ? .reset : .deleted
             }
+            roots = roots.filter { zones[$0.key.zoneID] == nil }
             await apply(Sync.Batch(losses: losses), from: scope)
             if zones[home.zoneID] != nil { transports[scope]?.save(home) }
         }
