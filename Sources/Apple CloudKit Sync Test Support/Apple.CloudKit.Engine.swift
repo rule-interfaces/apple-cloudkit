@@ -30,5 +30,19 @@
                 }
             )
         }
+
+        public func sign(in memory: Apple.CloudKit.Memory) async {
+            await memory.account.become(.available)
+            await become(.signedIn(CKRecord.ID(recordName: "_user")))
+        }
+
+        public func sign(out memory: Apple.CloudKit.Memory) async {
+            await memory.account.become(.noAccount)
+            await become(.signedOut(CKRecord.ID(recordName: "_user")))
+        }
+
+        private func become(_ change: Event.Account) async {
+            for transport in transports.values { await (transport as? Apple.CloudKit.Memory.Transport)?.become(change) }
+        }
     }
 #endif
