@@ -23,7 +23,7 @@ let package = Package(
         .trait(name: "SQLite", description: "With Sync: the tests of Apple CloudKit Sync over the SQLite store of sync"),
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/apple", branch: "main"),
+        .package(url: "https://github.com/rule-codes/apple-publications", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
@@ -46,7 +46,7 @@ let package = Package(
         .target(
             name: "Apple CloudKit",
             dependencies: [
-                .product(name: "Apple", package: "apple"),
+                .product(name: "Apple", package: "apple-publications"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Interface", package: "interface"),
