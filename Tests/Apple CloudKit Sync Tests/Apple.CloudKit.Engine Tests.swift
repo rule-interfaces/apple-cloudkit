@@ -511,5 +511,68 @@
             #expect(await one.memory.names() == ["a:list", "b:list", "c:list"])
             #expect(try await two.titles() == ["a first", "b second", "c third"])
         }
+
+        @Test func `signing out while the place in the cloud is written leaves no place of the old account`() async throws {
+            let device = try await Device()
+            await device.engine.stop()
+            let gate = Gate()
+            let inner = device.sync.store
+            let store = Sync.Store(
+                changes: { input throws(Sync.Unavailable) in try await inner.changes(limit: input.limit) },
+                apply: { input throws(Sync.Unavailable) in
+                    guard input.batch.position != nil else { throw Sync.Unavailable(reason: "the write failed") }
+                    await gate.pass()
+                    try await inner.apply(input.batch)
+                },
+                settle: { input throws(Sync.Unavailable) in try await inner.settle(input.outcomes) },
+                account: { input throws(Sync.Unavailable) in try await inner.account(input.account) },
+                position: { _ throws(Sync.Unavailable) in nil }
+            )
+            let engine = Apple.CloudKit.Engine(device.memory, store: store, rules: device.sync.rules)
+            try await engine.start()
+            let keeping = Task { await engine.receive(.state(Data("old".utf8)), from: .private) }
+            await gate.arrival()
+            await engine.receive(.account(.signedOut(CKRecord.ID(recordName: "_user"))), from: .private)
+            await engine.receive(.fetched([CKRecord.made("n:list", ["title": "new"])], deleted: []), from: .private)
+            gate.open()
+            await keeping.value
+            let position = try #require(try await inner.position())
+            #expect(position.bytes == [Byte](utf8: "{}"))
+        }
+
+        @Test func `a zone lost while a share's root is asked for is not remembered as shared`() async throws {
+            let device = try await Device()
+            await device.engine.stop()
+            let gate = Gate()
+            let inner = device.memory.cloud
+            let cloud = Apple.CloudKit(
+                account: inner.account,
+                public: inner.public,
+                private: inner.private,
+                shared: inner.shared,
+                shares: Apple.CloudKit.Shares(
+                    metadata: { input throws(Apple.CloudKit.Failure) in
+                        let metadata = try await inner.shares.metadata(input.link, withRoot: input.isRootWanted)
+                        await gate.pass()
+                        return metadata
+                    },
+                    accept: { input throws(Apple.CloudKit.Failure) in try await inner.shares.accept(input.metadata) }
+                )
+            )
+            let engine = Apple.CloudKit.Engine(device.memory, cloud: cloud, store: device.sync.store, rules: device.sync.rules)
+            try await engine.start()
+            let root = CKRecord.made("x:list", in: Theirs.zone, ["title": "theirs"])
+            try await device.memory.save([CKShare(rootRecord: root, shareID: CKRecord.ID(recordName: "foreign", zoneID: Theirs.zone)), root])
+            let share = try #require(await device.memory.record("foreign", .shared))
+            let asking = Task { await engine.receive(.fetched([share], deleted: []), from: .shared) }
+            await gate.arrival()
+            await engine.receive(.lost([Theirs.zone: .deleted]), from: .shared)
+            gate.open()
+            await asking.value
+            await engine.receive(.fetched([CKRecord.made("x:list", in: Theirs.zone, ["title": "again"], at: 2)], deleted: []), from: .shared)
+            #expect(try await device.titles() == ["x again"])
+            await engine.receive(.fetched([], deleted: [.init(id: share.recordID, type: CKRecord.SystemType.share)]), from: .shared)
+            #expect(try await device.titles() == ["x again"])
+        }
     }
 #endif

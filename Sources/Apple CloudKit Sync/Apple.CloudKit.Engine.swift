@@ -35,13 +35,17 @@
 
             private var position = Position()
 
-            private var kept = Position()
+            private var kept: Position? = Position()
+
+            private var underway: Position?
 
             private var isKeeping = false
 
             private var lines: [CKDatabase.Scope: Line] = [:]
 
             private var roots: [CKRecord.ID: Sync.Record.ID] = [:]
+
+            private var clears = 0
 
             private var account: (change: Event.Account, scope: CKDatabase.Scope, task: Task<Void, Never>)?
 
@@ -257,15 +261,16 @@
             defer { isKeeping = false }
             while true {
                 var latest = position
-                for (scope, line) in lines where !line.unapplied.isEmpty { latest[scope] = kept[scope] }
+                for (scope, line) in lines where !line.unapplied.isEmpty { latest[scope] = kept?[scope] }
                 guard kept != latest else { return }
+                underway = latest
                 do throws(Apple.CloudKit.Failure) {
                     let position = try latest.position()
                     try await writing { [store] () throws(Sync.Unavailable) in try await store.apply(Sync.Batch(position: position)) }
                 } catch {
                     return surface(error)
                 }
-                kept = latest
+                if kept != underway { kept = underway }
             }
         }
 
@@ -317,8 +322,10 @@
 
         private func leave() async throws(Apple.CloudKit.Failure) {
             position = Position()
-            kept = Position()
+            kept = isKeeping ? nil : Position()
+            underway = nil
             roots = [:]
+            clears += 1
             for scope in lines.keys { lines[scope] = Line() }
             let rows = leaving
             try await writing { [store] () throws(Sync.Unavailable) in try await store.account(.left(rows)) }
@@ -531,17 +538,19 @@
         }
 
         func share(_ share: CKShare) async -> Sync.Share? {
-            var root = roots[share.recordID] ?? Sync.Record.ID(root: share.recordID)
-            if root == nil {
-                do throws(Apple.CloudKit.Failure) {
-                    root = try await cloud.shares.metadata(.share(share), withRoot: false).root.map { Sync.Record.ID($0) }
-                } catch {
-                    surface(error)
-                }
+            if let root = roots[share.recordID] ?? Sync.Record.ID(root: share.recordID) {
+                roots[share.recordID] = root
+                return share.share(of: root)
             }
-            guard let root else { return nil }
-            roots[share.recordID] = root
-            return share.share(of: root)
+            let before = clears
+            do throws(Apple.CloudKit.Failure) {
+                guard let root = try await cloud.shares.metadata(.share(share), withRoot: false).root.map({ Sync.Record.ID($0) }) else { return nil }
+                if clears == before, roots[share.recordID] == nil { roots[share.recordID] = root }
+                return share.share(of: root)
+            } catch {
+                surface(error)
+                return nil
+            }
         }
 
         private func lose(_ zones: [CKRecordZone.ID: CKDatabase.DatabaseChange.Deletion.Reason], from scope: CKDatabase.Scope) async {
@@ -551,6 +560,7 @@
                 losses[Sync.Zone(zone)] = reason == .encryptedDataReset ? .reset : .deleted
             }
             roots = roots.filter { zones[$0.key.zoneID] == nil }
+            clears += 1
             await apply(Sync.Batch(losses: losses), from: scope)
             if zones[home.zoneID] != nil { transports[scope]?.save(home) }
         }
