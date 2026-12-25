@@ -15,43 +15,6 @@
     }
 
     extension Apple.CloudKit.Engine.Event {
-        package enum Account: Hashable, Sendable {
-            case signedIn(CKRecord.ID)
-            case signedOut(CKRecord.ID)
-            case switched(from: CKRecord.ID, to: CKRecord.ID)
-        }
-
-        package enum Activity: Hashable, Sendable {
-            case fetching
-            case sending
-        }
-
-        package struct Deletion: Hashable, Sendable {
-            package let id: CKRecord.ID
-            package let type: CKRecord.RecordType
-
-            package init(id: CKRecord.ID, type: CKRecord.RecordType) {
-                self.id = id
-                self.type = type
-            }
-        }
-
-        package struct Sent: Sendable {
-            package let saved: [CKRecord]
-            package let refused: [CKRecord.ID: CKError]
-            package let deleted: [CKRecord.ID]
-            package let kept: [CKRecord.ID: CKError]
-
-            package init(saved: [CKRecord] = [], refused: [CKRecord.ID: CKError] = [:], deleted: [CKRecord.ID] = [], kept: [CKRecord.ID: CKError] = [:]) {
-                self.saved = saved
-                self.refused = refused
-                self.deleted = deleted
-                self.kept = kept
-            }
-        }
-    }
-
-    extension Apple.CloudKit.Engine.Event {
         init?(_ event: CKSyncEngine.Event) throws(Apple.CloudKit.Failure) {
             switch event {
             case .stateUpdate(let update):

@@ -29,14 +29,6 @@
     }
 
     extension Apple.CloudKit.Memory.Transport {
-        struct State: Sendable {
-            var position = Apple.CloudKit.Memory.Position()
-            var tracked: Set<CKSyncEngine.PendingRecordZoneChange> = []
-            var isUntracked = false
-            var zones: [CKRecordZone] = []
-            var isBusy = false
-        }
-
         @TaskLocal private static var isDelivering = false
 
         private static func check() {
