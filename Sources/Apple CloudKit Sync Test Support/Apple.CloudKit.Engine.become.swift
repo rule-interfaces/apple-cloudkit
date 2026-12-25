@@ -3,12 +3,12 @@
     public import Apple_CloudKit_Test_Support
 
     extension Apple.CloudKit.Engine {
-        public func signIn(to memory: Apple.CloudKit.Memory) async {
+        public func sign(in memory: Apple.CloudKit.Memory) async {
             await memory.account.become(.available)
             await become(.signedIn(CKRecord.ID(recordName: "_user")))
         }
 
-        public func signOut(of memory: Apple.CloudKit.Memory) async {
+        public func sign(out memory: Apple.CloudKit.Memory) async {
             await memory.account.become(.noAccount)
             await become(.signedOut(CKRecord.ID(recordName: "_user")))
         }
