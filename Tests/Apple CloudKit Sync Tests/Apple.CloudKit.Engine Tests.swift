@@ -114,7 +114,8 @@
             async let first: Void = device.engine.send()
             try await device.run("INSERT INTO list (id, title) VALUES ('b', 'two')")
             try await first
-            while await device.memory.names() != ["a:list", "b:list"] { await Task.yield() }
+            await device.status { await device.memory.names() == ["a:list", "b:list"] }
+            #expect(await device.memory.names() == ["a:list", "b:list"])
         }
 
         @Test func `a send that iCloud refuses as changed is followed by a send that saves the merged record`() async throws {
@@ -430,23 +431,24 @@
         @Test func `changes and deletions reach the cloud by themselves`() async throws {
             let device = try await Device(exchange: .scheduled)
             try await device.run("INSERT INTO list (id, title) VALUES ('a', 'one')")
-            while await device.memory.names() != ["a:list"] { await Task.yield() }
+            await device.status { await device.memory.names() == ["a:list"] }
+            #expect(await device.memory.names() == ["a:list"])
             try await device.run("DELETE FROM list")
-            while await !device.memory.names().isEmpty { await Task.yield() }
+            await device.status { await device.memory.names().isEmpty }
+            #expect(await device.memory.names().isEmpty)
         }
 
-        @Test func `changes in both databases are sent when the app leaves the front, and none while stopped`() async throws {
+        @MainActor @Test func `changes in both databases are sent when the app leaves the front, and none while stopped`() async throws {
             let device = try await Device()
             try await Theirs.list(device.memory)
             try await device.engine.fetch()
             let (center, name) = (NotificationCenter(), Notification.Name("resign"))
             try await device.run("INSERT INTO list (id, title) VALUES ('a', 'one')", at: 2)
             try await device.run("UPDATE item SET title = 'mine' WHERE id = 'y'", at: 2)
-            let task = Task { await device.engine.send(on: name, of: center) }
-            while await device.memory.text("y:item", "title", .shared) != "mine" {
-                center.post(name: name, object: nil)
-                await Task.yield()
-            }
+            let task = Task.immediate { await device.engine.send(on: name, of: center) }
+            center.post(name: name, object: nil)
+            await device.status { await device.memory.text("y:item", "title", .shared) == "mine" }
+            #expect(await device.memory.text("y:item", "title", .shared) == "mine")
             #expect(await device.memory.names() == ["a:list"])
             await device.engine.stop()
             try await device.run("INSERT INTO list (id, title) VALUES ('b', 'two')", at: 3)

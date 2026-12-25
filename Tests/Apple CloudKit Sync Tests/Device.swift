@@ -79,6 +79,12 @@
         func waiting() async throws -> [String] { try await sync.store.changes(limit: .max).map(\.change.id.name.underlying) }
 
         func id(_ name: String, in zone: Sync.Zone = home) -> Sync.Record.ID { Sync.Record.ID(name: Sync.Record.Name(_unchecked: name), zone: zone) }
+
+        func status(until condition: () async -> Bool) async {
+            for await _ in await engine.statuses {
+                if await condition() { return }
+            }
+        }
     }
 
     extension Apple.CloudKit.Memory {
