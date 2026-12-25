@@ -7,12 +7,19 @@
             case let value as String: "text \(value)"
             case let value as Date: "date \(value.timeIntervalSince1970)"
             case let value as Data: "data \(value.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined())"
-            case let value as CKAsset: "asset \(value.fileURL.flatMap { try? Data(contentsOf: $0) }.map { String(decoding: $0, as: UTF8.self) } ?? "none")"
+            case let value as CKAsset: "asset \(value.fileURL.map(contents(of:)) ?? "none")"
 
             case let value as NSNumber:
                 CFGetTypeID(value) == CFBooleanGetTypeID() ? "boolean \(value.boolValue)" : CFNumberIsFloatType(value) ? "real \(value)" : "integer \(value)"
 
             default: "none"
+            }
+        }
+
+        private static func contents(of url: URL) -> String {
+            switch Result(catching: { try Data(contentsOf: url) }) {
+            case .success(let data): String(decoding: data, as: UTF8.self)
+            case .failure: "none"
             }
         }
 
