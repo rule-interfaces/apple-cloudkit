@@ -1,5 +1,5 @@
 #if Sync && canImport(CloudKit)
-    package import Apple_CloudKit
+    import Apple_CloudKit
 
     extension Apple.CloudKit.Engine.Event {
         package enum Account: Hashable, Sendable {
